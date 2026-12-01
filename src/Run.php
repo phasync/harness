@@ -470,7 +470,7 @@ final class Run
                 $complete = \count($this->messages);
                 $resuming = false;
                 $emit(new StepEnded($turn, $parent, 0));
-                $this->checkRetries($retries);
+                $this->checkRetries($retries, $results);
                 if ([] !== $pending) {
                     $reason = Reason::AwaitingInput;
                 }
@@ -527,7 +527,7 @@ final class Run
                     }
                     $complete = \count($this->messages);
                     $emit(new StepEnded($turn, $parent, $n));
-                    $this->checkRetries($retries);
+                    $this->checkRetries($retries, $results);
                     if ([] !== $pending) {
                         $reason = Reason::AwaitingInput;
                         break;
@@ -859,10 +859,25 @@ final class Run
         return new ToolResult($call->id, $result->content, $result->error);
     }
 
-    private function checkRetries(int $retries): void
+    /**
+     * Correctable failures count IN A ROW: a step in which a tool call succeeded is progress, and starts the
+     * count again. A model going round in circles still fails the turn; a long turn with the odd mistake
+     * spread over hundreds of calls does not (a total per turn ended such turns for being long, not for
+     * being stuck).
+     *
+     * @param list<ToolResult> $results the step's results
+     */
+    private function checkRetries(int &$retries, array $results): void
     {
+        foreach ($results as $r) {
+            if (!$r->error) {
+                $retries = 0;
+
+                return;
+            }
+        }
         if ($retries > $this->options->toolRetries) {
-            throw new ToolRetriesExceeded("The model made $retries correctable tool errors this turn; Options::\$toolRetries allows {$this->options->toolRetries}");
+            throw new ToolRetriesExceeded("The model made $retries correctable tool errors in a row; Options::\$toolRetries allows {$this->options->toolRetries}");
         }
     }
 

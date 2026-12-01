@@ -501,3 +501,24 @@ it('lets a model middleware shape the tool list of a step; a call to a tool it l
         ->and($writes)->toBe(['late'])
         ->and($run->ended()->reason)->toBe(Reason::Done);
 });
+
+it('counts correctable errors in a row: a step with a successful call starts the count again', function () {
+    // Five failures with toolRetries 2, but never more than one in a row: the turn completes.
+    $replies = [];
+    for ($i = 1; $i <= 5; $i++) {
+        $replies[] = calls(["bad$i", 'f', ['ok' => false]]);
+        $replies[] = calls(["good$i", 'f', ['ok' => true]]);
+    }
+    $replies[] = says('done');
+    $model = new FakeModel(...$replies);
+    $run   = new Run($model, new Tools(tool('f', fn (array $in) => $in['ok'] ? Result::text('fine') : throw new Retry('again'))), options: new Harness\Options(toolRetries: 2));
+    turn($run, user('go'));
+    expect($run->ended()->reason)->toBe(Reason::Done);
+});
+
+it('still fails a turn stuck in a row of correctable errors', function () {
+    $model = new FakeModel(calls(['g1', 'f', ['ok' => true]]), calls(['b1', 'f', ['ok' => false]]), calls(['b2', 'f', ['ok' => false]]), calls(['b3', 'f', ['ok' => false]]), says('never'));
+    $run   = new Run($model, new Tools(tool('f', fn (array $in) => $in['ok'] ? Result::text('fine') : throw new Retry('again'))), options: new Harness\Options(toolRetries: 2));
+    turn($run, user('go'));
+    expect($run->ended()->errorKind)->toBe(ErrorKind::ToolRetriesExceeded);
+});

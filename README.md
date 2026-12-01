@@ -195,7 +195,9 @@ and for pausing and resuming `pending()`, `answer()`, `answers()`, `decision()` 
 
 A tool fails in one of two ways. `throw new Retry('why')` gives the model an error result to correct,
 counted against `Options::$toolRetries` (default 3, together with unknown tool names and malformed
-input); past it the turn fails `ToolRetriesExceeded`. Any other throwable gives the model an error
+input). The count is of failures in a row: a step in which a tool call succeeds starts it again, so a
+long turn with the odd mistake keeps going while a model going round in circles stops. Past it the
+turn fails `ToolRetriesExceeded`. Any other throwable gives the model an error
 result with its message, is emitted as `ToolEnded` with the throwable, and is logged. A
 `\LogicException` (misuse, which the model cannot fix) is neither: it ends the turn `Failed` with
 `ToolError` and is rethrown after `TurnEnded`; through `Agents\AgentTool` a child's reaches the

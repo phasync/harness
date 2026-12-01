@@ -8,7 +8,8 @@ namespace Harness;
  * The portable model knobs, plus `provider` for the rest: `['openai' => [...], 'anthropic' => [...]]`,
  * each read only by the provider of that name. A provider throws `UnsupportedOptionException` for a
  * portable option it cannot honour. `toolRetries` is the number of correctable tool failures
- * (`Retry`, unknown tool, malformed input) a turn tolerates before it fails. `contextWindow` is
+ * (`Retry`, unknown tool, malformed input) IN A ROW a turn tolerates before it fails: a step with a
+ * successful tool call starts the count again. `contextWindow` is
  * the model's context window in tokens as the host knows it: the core only validates it and passes
  * it on (`Compact` takes its budget from it). The harness assumes a server that errors when a
  * prompt exceeds the window; one that silently evicts the oldest tokens must be configured.
