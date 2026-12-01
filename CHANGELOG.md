@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.1 (2026-12-01)
+
+### Changed
+
+- **`Options::$toolRetries` counts correctable tool errors IN A ROW**, not per turn: a step in which a
+  tool call succeeds starts the count again. A model going round in circles still fails the turn
+  `ToolRetriesExceeded`; a long turn with the odd mistake spread over many calls no longer does (in
+  production a transcript agent's turn failed after six scattered mistakes among hundreds of good
+  edits). The error message says "in a row".
+
 ## 0.2.0 (2026-11-18)
 
 ### Added
