@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.3', '8.4', '8.5']
+        php: ['8.3', '8.4', '8.5', '8.6']
         adapter: [phasync, revolt]
     steps:
       - uses: actions/checkout@v4
@@ -22,6 +22,8 @@ jobs:
           extensions: mbstring, zlib
           coverage: none
       - run: composer install --no-interaction --no-progress
-      - run: vendor/bin/pest --exclude-group=live,bug
+      # (one group: Pest does not split "live,bug", which excluded nothing and ran the skipped live tests,
+      # whose skip() trips a deprecation inside Pest 4 on PHP 8.6)
+      - run: vendor/bin/pest --exclude-group=live
         env:
           HARNESS_ADAPTER: ${{ matrix.adapter }}
