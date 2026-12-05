@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- MCP: a stdio server whose stdout closes a moment before it exits is reported with its exit status (it waits up to a second for it).
+- CI tests PHP 8.6; the live group stays excluded.
+
 ## 0.2.1 (2026-12-01)
 
 ### Changed
