@@ -175,6 +175,12 @@ it('fails loudly when the server process dies', function () {
     expect(fn () => \fiber\run(fn () => \iterator_to_array($server->tools())))->toThrow(McpException::class, 'The MCP server exited (status 3)');
 });
 
+it('reports the exit status of a server that closes stdout a moment before it exits', function () {
+    // stdout's EOF can come before the process is gone (seen on CI): the status must still be reported
+    $server = new McpServer(new StdioConnection([\PHP_BINARY, '-r', 'fclose(STDOUT); usleep(200000); exit(3);']));
+    expect(fn () => \fiber\run(fn () => \iterator_to_array($server->tools())))->toThrow(McpException::class, 'The MCP server exited (status 3)');
+});
+
 it('speaks Streamable HTTP: headers per request, JSON and event-stream responses', function () {
     $json      = fn (array $result) => fn ($url, $headers, $body) => new Response(200, ['content-type' => 'application/json'], [\json_encode(['jsonrpc' => '2.0', 'id' => \json_decode($body, true)['id'], 'result' => $result])]);
     $transport = new FakeTransport(

@@ -176,7 +176,12 @@ final class StdioConnection implements Connection
         $data = \fread($this->stdout, 65536);
         if ('' === $data || false === $data) {
             if (\feof($this->stdout)) {
-                $status     = \proc_get_status($this->process);
+                // stdout can close a moment before the process is gone: give it up to a second to report its status
+                $status = \proc_get_status($this->process);
+                for ($i = 0; $status['running'] && $i < 100; ++$i) {
+                    \fiber\sleep(0.01);
+                    $status = \proc_get_status($this->process);
+                }
                 $this->dead = 'The MCP server exited' . ($status['running'] ? '' : " (status {$status['exitcode']})") . ': ' . \implode(' ', $this->command);
             }
 
